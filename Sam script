@@ -1,0 +1,111 @@
+-- [[ SouGPT PREMUIM HUB - ROBLOX ANDROID EDITION ]] --
+-- Khusus untuk Xso - Sang Pencipta
+-- Support: Delta, Fluxus, Codex (Android)
+
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/7Lib/7Lib/main/7Lib.lua"))()
+local Window = Library.CreateLib("SouGPT HUB - XSO", "DarkScene")
+
+-- [[ KONFIGURASI ]] --
+_G.AimbotEnabled = false
+_G.TeamCheck = true
+_G.AimPart = "Head"
+_G.Sensitivity = 0.2
+_G.FOV = 150
+_G.ESPEnabled = false
+
+local Camera = workspace.CurrentCamera
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- [[ ANTI-BAN & BYPASS ]] --
+local mt = getrawmetatable(game)
+local old = mt.__namecall
+setreadonly(mt, false)
+mt.__namecall = newcclosure(function(remote, ...)
+    local method = getnamecallmethod()
+    if method == "Kick" then return nil end
+    return old(remote, ...)
+end)
+setreadonly(mt, true)
+
+-- [[ FUNGSI AIMBOT ]] --
+local function GetClosest()
+    local Target = nil
+    local Dist = _G.FOV
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= LocalPlayer and v.Character and v.Character:FindFirstChild(_G.AimPart) then
+            if _G.TeamCheck and v.Team == LocalPlayer.Team then continue end
+            local Pos, OnScreen = Camera:WorldToViewportPoint(v.Character[_G.AimPart].Position)
+            if OnScreen then
+                local Magnitude = (Vector2.new(Pos.X, Pos.Y) - Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)).Magnitude
+                if Magnitude < Dist then
+                    Dist = Magnitude
+                    Target = v
+                end
+            end
+        end
+    end
+    return Target
+end
+
+-- [[ UI TABS ]] --
+local Main = Window:NewTab("Combat")
+local Visuals = Window:NewTab("Visuals")
+local Settings = Window:NewTab("Settings")
+
+-- Combat Section
+local CombatSection = Main:NewSection("Aimbot Settings")
+CombatSection:NewToggle("Enable Aimbot", "Auto lock ke kepala", function(state)
+    _G.AimbotEnabled = state
+end)
+
+CombatSection:NewToggle("Team Check", "Jangan tembak kawan", function(state)
+    _G.TeamCheck = state
+end)
+
+CombatSection:NewSlider("Aimbot FOV", "Radius deteksi", 500, 50, function(s)
+    _G.FOV = s
+end)
+
+CombatSection:NewDropdown("Aim Part", "Target bagian tubuh", {"Head", "UpperTorso", "LowerTorso"}, function(current)
+    _G.AimPart = current
+end)
+
+-- Visual Section
+local ESPSection = Visuals:NewSection("ESP Settings")
+ESPSection:NewToggle("Enable ESP (Box)", "Lihat musuh tembus tembok", function(state)
+    _G.ESPEnabled = state
+end)
+
+-- [[ MAIN LOOP ]] --
+RunService.RenderStepped:Connect(function()
+    if _G.AimbotEnabled then
+        local Target = GetClosest()
+        if Target and Target.Character then
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, Target.Character[_G.AimPart].Position), _G.Sensitivity)
+        end
+    end
+    
+    -- Logika ESP Sederhana (Highlight)
+    if _G.ESPEnabled then
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= LocalPlayer and v.Character then
+                if not v.Character:FindFirstChild("SouHighlight") then
+                    local hl = Instance.new("Highlight", v.Character)
+                    hl.Name = "SouHighlight"
+                    hl.FillColor = Color3.fromRGB(255, 0, 0)
+                    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                end
+            end
+        end
+    else
+        for _, v in pairs(Players:GetPlayers()) do
+            if v.Character and v.Character:FindFirstChild("SouHighlight") then
+                v.Character.SouHighlight:Destroy()
+            end
+        end
+    end
+end)
+
+Library:Notify("SouGPT Loaded!", "Halo Xso, selamat membantai!", 5)
